@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api';
 import { useAuth } from '../context/AuthContext';
 
+const EMAIL_KEY = 'swiftparcel_saved_email';
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
+  const savedEmail = localStorage.getItem(EMAIL_KEY) || '';
+  const [form, setForm] = useState({ name: '', email: savedEmail, password: '', phone: '' });
+  const [remember, setRemember] = useState(Boolean(savedEmail));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +29,10 @@ export default function LoginPage() {
         method: 'POST',
         body: { email: form.email, password: form.password },
       });
+
+      if (remember) localStorage.setItem(EMAIL_KEY, form.email);
+      else localStorage.removeItem(EMAIL_KEY);
+
       login(data.customer, data.token);
       navigate(data.customer.role === 'agent' ? '/agent' : '/my-parcels');
     } catch (err) {
@@ -37,15 +45,37 @@ export default function LoginPage() {
   return (
     <div className="page narrow">
       <h2>{mode === 'login' ? 'Login' : 'Create account'}</h2>
-      <form onSubmit={handleSubmit} className="form">
+      <form onSubmit={handleSubmit} className="form" autoComplete="on">
         {mode === 'register' && (
           <>
-            <input name="name" placeholder="Name" value={form.name} onChange={onChange} required />
-            <input name="phone" placeholder="Phone" value={form.phone} onChange={onChange} />
+            <input name="name" placeholder="Name" autoComplete="name" value={form.name} onChange={onChange} required />
+            <input name="phone" placeholder="Phone" autoComplete="tel" value={form.phone} onChange={onChange} />
           </>
         )}
-        <input name="email" type="email" placeholder="Email" value={form.email} onChange={onChange} required />
-        <input name="password" type="password" placeholder="Password" value={form.password} onChange={onChange} required />
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Email"
+          autoComplete="username"
+          value={form.email}
+          onChange={onChange}
+          required
+        />
+        <input
+          id="password"
+          name="password"
+          type="password"
+          placeholder="Password"
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          value={form.password}
+          onChange={onChange}
+          required
+        />
+        <label className="remember">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          Remember my email
+        </label>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={loading}>
           {loading ? 'Please wait…' : mode === 'login' ? 'Login' : 'Register & Login'}
